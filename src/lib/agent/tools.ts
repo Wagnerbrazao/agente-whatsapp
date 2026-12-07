@@ -6,7 +6,7 @@
 //  5. aplica as regras de preço, disponibilidade e confirmação no backend;
 //  6. registra tudo em ActionLog.
 
-import { Prisma } from "@prisma/client";
+import { Prisma, type ApiEndpoint } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../db";
 import {
@@ -16,6 +16,7 @@ import {
   isWithinOpeningHours,
   type UnitWithHours,
 } from "../integrations/scheduling";
+import { EndpointBlockedError, callEndpoint, paramsOf } from "../integrations/http-endpoint";
 import type { LlmTool } from "../llm/types";
 import { requestHandoff } from "../services/handoff";
 import { searchDocuments } from "../services/knowledge";
@@ -33,6 +34,25 @@ export interface ToolContext {
   unitIds: string[];
   /** Preenchido por transferir_para_agente: o turno para e o colega assume */
   transferredTo?: string;
+  /** Integrações próprias da empresa liberadas para este agente (ferramentas api_*) */
+  endpoints?: ApiEndpoint[];
+}
+
+export const ENDPOINT_PREFIX = "api_";
+
+/** Integração cadastrada no painel → ferramenta para o modelo. */
+export function endpointTool(ep: ApiEndpoint): LlmTool {
+  const params = paramsOf(ep.params);
+  return {
+    name: `${ENDPOINT_PREFIX}${ep.toolName}`,
+    description: `${ep.name}. Quando usar: ${ep.whenToUse}. Peça ao cliente os dados necessários antes de chamar; não invente valores.`,
+    parameters: {
+      type: "object",
+      properties: Object.fromEntries(params.map((p) => [p.name, { type: "string", description: p.description }])),
+      required: params.filter((p) => p.required !== false).map((p) => p.name),
+      additionalProperties: false,
+    },
+  };
 }
 
 /** Ações configuráveis no painel e as ferramentas que cada uma libera. */
@@ -545,14 +565,30 @@ function allowedToolNames(allowedActions: string[]): Set<string> {
   return names;
 }
 
-export function toolsForAgent(allowedActions: string[]): LlmTool[] {
+export function toolsForAgent(allowedActions: string[], endpoints: ApiEndpoint[] = []): LlmTool[] {
   const allowed = allowedToolNames(allowedActions);
-  return tools
-    .filter((t) => allowed.has(t.name))
-    .map((t) => {
-      const { $schema: _ignored, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;
-      return { name: t.name, description: t.description, parameters };
-    });
+  return [
+    ...tools
+      .filter((t) => allowed.has(t.name))
+      .map((t) => {
+        const { $schema: _ignored, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;
+        return { name: t.name, description: t.description, parameters };
+      }),
+    ...endpoints.map(endpointTool),
+  ];
+}
+
+async function runEndpoint(ep: ApiEndpoint, rawArgs: unknown) {
+  const params = paramsOf(ep.params);
+  const args = (rawArgs && typeof rawArgs === "object" ? rawArgs : {}) as Record<string, unknown>;
+  const missing = params.filter((p) => p.required !== false && !String(args[p.name] ?? "").trim()).map((p) => p.name);
+  if (missing.length) throw new ToolError("parametros_invalidos", `Faltam dados: ${missing.join(", ")}. Peça ao cliente.`);
+  const clean = Object.fromEntries(params.map((p) => [p.name, String(args[p.name] ?? "").slice(0, 200)]));
+  const res = await callEndpoint(ep, clean);
+  if (res.ok) return { resultado: res.data };
+  if (res.status === 404) return { encontrado: false, mensagem: "Não encontrado no sistema. Confira o dado com o cliente." };
+  if (res.status === 400 || res.status === 422) throw new ToolError("dado_invalido", "O sistema recusou o dado. Peça para o cliente conferir.");
+  throw new ToolError("integracao_indisponivel", `O sistema não respondeu (${res.error}). Não invente a informação; ofereça um atendente.`);
 }
 
 export interface ToolExecution {
@@ -577,6 +613,27 @@ export async function executeTool(name: string, rawArgs: unknown, ctx: ToolConte
         durationMs: Date.now() - started,
       },
     });
+
+  if (name.startsWith(ENDPOINT_PREFIX)) {
+    const ep = ctx.endpoints?.find((e) => `${ENDPOINT_PREFIX}${e.toolName}` === name);
+    if (!ep) {
+      const output = { erro: "acao_nao_permitida", mensagem: "Esta integração não está habilitada para a agente." };
+      await log("DENIED", output, "integração não permitida");
+      return { ok: false, content: JSON.stringify(output), output };
+    }
+    try {
+      const output = await runEndpoint(ep, rawArgs);
+      await log("SUCCESS", output);
+      return { ok: true, content: JSON.stringify(output), output };
+    } catch (err) {
+      const output =
+        err instanceof ToolError
+          ? { erro: err.code, mensagem: err.message }
+          : { erro: "integracao_bloqueada", mensagem: "Integração indisponível. Ofereça um atendente." };
+      await log("ERROR", output, err instanceof EndpointBlockedError || err instanceof ToolError ? err.message : errorMessage(err));
+      return { ok: false, content: JSON.stringify(output), output };
+    }
+  }
 
   const tool = toolByName.get(name);
   if (!tool || !allowedToolNames(ctx.allowedActions).has(name)) {

@@ -19,6 +19,7 @@ const GROUPS: Array<{ title: string; links: Array<[string, string]> }> = [
       ["/agendamentos", "Agendamentos"],
       ["/follow-up", "Follow-up"],
       ["/resultados", "Resultados"],
+      ["/qualidade", "Controle de qualidade"],
     ],
   },
   {
@@ -26,6 +27,8 @@ const GROUPS: Array<{ title: string; links: Array<[string, string]> }> = [
     links: [
       ["/agentes", "Time de agentes"],
       ["/whatsapp", "WhatsApp"],
+      ["/integracoes", "Integrações"],
+      ["/dominio", "Domínio e marca"],
       ["/unidades", "Unidades e preços"],
       ["/documentos", "Documentos"],
       ["/registros", "Ações e erros"],

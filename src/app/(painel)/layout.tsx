@@ -17,11 +17,20 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   ]);
   agents.sort((a, b) => ORDER.indexOf(a.teamRole) - ORDER.indexOf(b.teamRole));
   return (
-    <div className="shell">
+    <div
+      className="shell"
+      style={company?.brandColor ? ({ ["--accent" as string]: company.brandColor, ["--accent-ink" as string]: `color-mix(in srgb, ${company.brandColor} 80%, black)`, ["--accent-soft" as string]: `color-mix(in srgb, ${company.brandColor} 12%, white)` } as React.CSSProperties) : undefined}
+    >
       <nav className="side" aria-label="Menu principal">
         <Link href="/" className="brand">
           <span className="mark" aria-hidden="true" />
-          Agentes<span className="brand-ia">IA</span>
+          {company?.brandName ? (
+            company.brandName
+          ) : (
+            <>
+              Agentes<span className="brand-ia">IA</span>
+            </>
+          )}
         </Link>
         <div className="company">{company?.name}</div>
         <Link href="/agentes" className="shift" title="Time de agentes ativo">

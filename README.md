@@ -15,6 +15,16 @@ dados fictícios) com um time de quatro agentes: **Bia** (recepção), **Lídia*
 - **Encaminhamento com resumo:** o atendente recebe o resumo da situação, o próximo passo e os
   fatos do sistema, sem precisar ler a conversa inteira.
 - Painel: time, simulador, conversas, encaminhamentos, funil, agendamentos, follow-up, resultados, ações e erros.
+- **Domínio e marca** (`/dominio`): a empresa usa o painel no domínio dela (CNAME para o servidor,
+  verificação de DNS no painel, HTTPS automático pelo Caddy), com nome e cor próprios; o login nesse
+  domínio aceita só usuários da empresa.
+- **Integrações** (`/integracoes`): cadastre um endpoint do sistema do cliente (pedidos, CRM, ERP) com
+  "Quando deve ser usado", URL com variáveis `{{numero}}`, autenticação (bearer, chave, básica; segredo
+  cifrado), JSONPath, tempo limite e novas tentativas. Vira uma ação dos agentes escolhidos; botão
+  Testar no painel. Só https pública (bloqueia rede interna).
+- **Controle de qualidade** (`/qualidade`): casos de teste (mensagem + o que é esperado: ação chamada,
+  ação proibida, encaminhamento, texto) rodados contra o time no modo simulador. Vem com os 6 casos
+  padrão: caminho feliz, fora do escopo, pede humano, reclamação, dado inválido e manipulação.
 - **Resultados** (`/resultados`): % de contatos que agendaram, valor agendado, tempo até a 1ª resposta,
   follow-ups respondidos, encaminhamentos, números por agente, motivos de perda e falhas de envio (7, 30 ou 90 dias,
   só conversas reais).
@@ -54,10 +64,26 @@ docker compose exec app npx tsx scripts/waha-setup.ts   # registra o número e a
 O app aplica as migrações sozinho ao subir. Dentro do Docker, `DATABASE_URL`, `WAHA_API_URL` e
 `WAHA_WEBHOOK_URL` já apontam para os outros containers (ver `docker-compose.yml`).
 
-Proxy reverso com Caddy (HTTPS automático), em `/etc/caddy/Caddyfile`:
+Proxy reverso com Caddy (HTTPS automático, inclusive para os domínios próprios dos clientes), em
+`/etc/caddy/Caddyfile`. No `.env`, `APP_PUBLIC_HOST="app.seudominio.com.br"` e `APP_PUBLIC_IP` com o IP da VPS:
 
 ```
-painel.seudominio.com.br {
+{
+  on_demand_tls {
+    ask http://127.0.0.1:3100/api/domains/allow
+  }
+}
+
+app.seudominio.com.br {
+  reverse_proxy 127.0.0.1:3100
+}
+
+# domínios dos clientes (painel.cliente.com.br): certificado emitido na primeira visita,
+# só se o domínio estiver cadastrado e verificado no painel
+https:// {
+  tls {
+    on_demand
+  }
   reverse_proxy 127.0.0.1:3100
 }
 ```

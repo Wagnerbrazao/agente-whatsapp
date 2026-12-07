@@ -106,6 +106,16 @@ td:first-child{font-weight:600;white-space:nowrap}
 .metric{border-left:3px solid var(--accent);padding:4px 0 4px 16px}
 .metric b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:20px;letter-spacing:-.01em}
 .metric.main{border-color:var(--ok)}
+.plat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}
+.browser{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.browser .dots{display:flex;gap:4px}.browser .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.browser .addr{flex:1;background:var(--panel2);border-radius:6px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{font:12.5px/1.6 "JetBrains Mono",monospace;background:#141826;color:#c9cfe2;border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
+.code .k{color:#7d8ff0;font-weight:500}.code .v{color:#3cc7a8}.code .c{color:#8a92a8}
+.qa{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:13px}
+.qa li{display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;white-space:nowrap;overflow:hidden}
+.qa .ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok);font-weight:600;border-radius:99px;padding:0 7px;font-size:12px}
 .vs td:nth-child(3){color:var(--ink)}
 .vs td:nth-child(2){color:var(--muted)}
 .road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
@@ -118,7 +128,7 @@ td:first-child{font-weight:600;white-space:nowrap}
 .stop .when{display:block;font-size:13px;color:#7d8ff0;font-weight:600;margin-bottom:4px}
 footer{padding:28px max(5vw,16px);font-size:13px;color:var(--muted)}
 footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-between}
-@media(max-width:980px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.plat{grid-template-columns:minmax(0,1fr)}.team{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.hero-top{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}.phone{max-width:400px;width:100%;margin:0 auto}.two{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:minmax(0,1fr)}.road::before{left:10px;right:auto;top:12px;bottom:12px;width:3px;height:auto;background:#3a4160}.stop{padding:0 0 26px 40px}.stop::before{top:2px}}
 @media(max-width:600px){.team,.metrics{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fact{padding:10px}.screen{height:520px}nav.top a{display:none}table{font-size:13px}th,td{padding:8px 10px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 10px;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:600}.lane{grid-template-columns:minmax(0,1fr)}.axis{margin-left:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
@@ -127,7 +137,7 @@ footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-betw
 <body>
 <nav class="top" aria-label="Seções"><div class="wrap">
   <b>Agentes de IA · WhatsApp</b>
-  <a href="#demo">Demonstração</a><a href="#time">O time</a><a href="#caminho">Caminho</a><a href="#numero">Proteção do número</a><a href="#pronto">O que já funciona</a><a href="#diferenca">Diferencial</a><a href="#proximos">Próximos passos</a>
+  <a href="#demo">Demonstração</a><a href="#time">O time</a><a href="#caminho">Caminho</a><a href="#numero">Proteção do número</a><a href="#pronto">O que já funciona</a><a href="#plataforma">Plataforma</a><a href="#diferenca">Diferencial</a><a href="#proximos">Próximos passos</a>
 </div></nav>
 
 <section class="band" id="demo"><div class="wrap">
@@ -139,7 +149,7 @@ footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-betw
     <div class="facts">
       <div class="fact"><strong>4</strong><span>agentes com papéis diferentes</span></div>
       <div class="fact"><strong>1</strong><span>número de WhatsApp para todos</span></div>
-      <div class="fact"><strong>59</strong><span>testes automáticos passando</span></div>
+      <div class="fact"><strong>69</strong><span>testes automáticos passando</span></div>
     </div>
   </div>
 
@@ -207,14 +217,39 @@ footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-betw
 
 <section class="band" id="pronto"><div class="wrap">
   <div class="sec-head"><h2>O que o MVP já faz hoje</h2>
-  <p class="lede">Tudo abaixo está implementado e foi testado com um número real de WhatsApp em 07/12/2026.</p></div>
+  <p class="lede">Tudo abaixo está implementado e coberto por testes automáticos; o atendimento foi testado com um número real de WhatsApp em 07/12/2026.</p></div>
   <div class="scroll"><table class="stack">
     <thead><tr><th>Área</th><th>O que funciona</th></tr></thead>
     <tbody id="built"></tbody>
   </table></div>
 </div></section>
 
-<section class="band alt"><div class="wrap">
+<section class="band alt" id="plataforma"><div class="wrap">
+  <div class="sec-head"><h2>Pronto para vender para outras empresas</h2>
+  <p class="lede">O que uma plataforma de agentes oferece, já dentro do produto: cada cliente com a própria marca, ligado aos próprios sistemas e testado antes de ir ao ar.</p></div>
+  <div class="plat">
+    <article class="pcard">
+      <div class="browser" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><svg width="11" height="12" viewBox="0 0 11 12" style="vertical-align:-1px;margin-right:4px"><rect x="1" y="5" width="9" height="7" rx="1.5" fill="var(--ok)"/><path d="M3 5V3.5a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="var(--ok)" stroke-width="1.5"/></svg> painel.drywash.com.br</span></div>
+      <h3>Domínio e marca do cliente</h3>
+      <p>O cliente aponta um CNAME, o painel verifica o DNS e o HTTPS sai sozinho. Login, nome e cor são da empresa dele.</p>
+    </article>
+    <article class="pcard">
+      <div class="code" aria-hidden="true"><span class="k">GET</span> https://api.cliente.com/pedidos/<span class="v">{{numero}}</span><br><span class="c">Quando usar:</span> cliente pergunta do pedido<br><span class="c">Resposta:</span> $.data.status → <span class="v">"Saiu para entrega"</span></div>
+      <h3>Integração com qualquer sistema</h3>
+      <p>CRM, ERP ou agenda viram ações dos agentes: autenticação com segredo cifrado, novas tentativas e botão Testar.</p>
+    </article>
+    <article class="pcard">
+      <ul class="qa" aria-hidden="true">
+        <li><span class="ok">Passou</span>Caminho feliz</li><li><span class="ok">Passou</span>Fora do escopo</li><li><span class="ok">Passou</span>Pede humano</li>
+        <li><span class="ok">Passou</span>Reclamação</li><li><span class="ok">Passou</span>Dado inválido</li><li><span class="ok">Passou</span>Manipulação</li>
+      </ul>
+      <h3>Controle de qualidade</h3>
+      <p>Os 6 casos clássicos já vêm prontos e rodam em conversas de teste, sem tocar no WhatsApp do cliente. Na rodada de 07/12/2026 com o Gemini, os 6 passaram.</p>
+    </article>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
   <div class="sec-head"><h2>Como vamos provar que funciona</h2>
   <p class="lede">A página Resultados do painel mede o piloto em 7, 30 ou 90 dias, só com conversas reais. O número que decide é o primeiro.</p></div>
   <div class="metrics" id="metrics"></div>
@@ -350,7 +385,10 @@ const BUILT = [
   ['Encaminhamento','O humano recebe resumo, próximo passo e fatos do sistema; assume e devolve pelo painel.'],
   ['Painel','Conversas, encaminhamentos, funil, agendamentos, follow-up, resultados, simulador e registro de erros.'],
   ['WhatsApp','WAHA ou Evolution para número comum; API oficial da Meta pronta para produção.'],
-  ['IA','Plugável por agente: Anthropic, OpenAI ou Gemini.']
+  ['IA','Plugável por agente: Anthropic, OpenAI ou Gemini.'],
+  ['Domínio próprio','Cada empresa usa o painel no domínio dela, com nome, cor e HTTPS automático.'],
+  ['Integrações','Qualquer API do cliente vira uma ação do agente, com autenticação, JSONPath e novas tentativas.'],
+  ['Controle de qualidade','Suíte de casos de teste rodada contra o time antes de cada mudança ir ao ar.']
 ];
 document.getElementById('built').innerHTML = BUILT.map(([a, b]) => `<tr><td data-l="Área">${a}</td><td data-l="O que funciona">${b}</td></tr>`).join('');
 
@@ -369,7 +407,8 @@ const VS = [
   ['Regras de negócio','Ficam no prompt; o modelo pode inventar preço ou horário','Ficam no código; preço, horário e reserva vêm do sistema'],
   ['Atendimento','Um agente faz tudo','Time com papéis e passagem de conversa entre eles'],
   ['Depois da conversa','Termina quando o cliente para de responder','Follow-up automático, funil com pontuação e resumo para o humano'],
-  ['WhatsApp','Conecta o número','Fila de envio com ritmo humano, filtro de robôs e trava anti-loop']
+  ['WhatsApp','Conecta o número','Fila de envio com ritmo humano, filtro de robôs e trava anti-loop'],
+  ['Para revenda','Domínio, integrações e testes como peças separadas','Domínio e marca do cliente, integrações por API e suíte de qualidade no mesmo painel']
 ];
 document.getElementById('vs').innerHTML = VS.map(([a, b, c]) => `<tr><td data-l="Ponto">${a}</td><td data-l="Plataforma genérica">${b}</td><td data-l="Este produto">${c}</td></tr>`).join('');
 }

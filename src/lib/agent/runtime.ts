@@ -218,12 +218,13 @@ export async function runAgentTurn(conversationId: string, depth = 0): Promise<T
     return { outcome: "out_of_hours", reply: agent.outOfHoursMessage };
   }
 
-  const [units, team] = await Promise.all([
+  const [units, team, endpoints] = await Promise.all([
     prisma.unit.findMany({
       where: { companyId, id: { in: agent.units.map((u) => u.unitId) }, active: true },
       orderBy: { name: "asc" },
     }),
     prisma.agent.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+    prisma.apiEndpoint.findMany({ where: { companyId, active: true, agentIds: { has: agent.id } }, orderBy: { name: "asc" } }),
   ]);
   const ctx: ToolContext = {
     companyId,
@@ -232,10 +233,11 @@ export async function runAgentTurn(conversationId: string, depth = 0): Promise<T
     contactId: contact.id,
     allowedActions: agent.allowedActions,
     unitIds: units.map((u) => u.id),
+    endpoints,
   };
 
   const provider = getProvider(agent.llmProvider);
-  const tools = toolsForAgent(agent.allowedActions);
+  const tools = toolsForAgent(agent.allowedActions, endpoints);
   // Estável durante a conversa: muda só se a empresa editar o agente, o time ou as unidades.
   const system = buildSystemPrompt({
     company: agent.company,

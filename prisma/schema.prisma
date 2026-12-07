@@ -106,6 +106,13 @@ model Company {
   name      String
   /// Perguntas de qualificaÃ§Ã£o: [{ key, label, question }]
   qualificationFields Json     @default("[]")
+  /// Domínio próprio do painel (ex.: painel.drywash.com.br), sem protocolo
+  customDomain        String?   @unique
+  /// Preenchido quando o DNS do domínio aponta para o servidor
+  domainVerifiedAt    DateTime?
+  /// Nome e cor exibidos no login e no painel (white-label)
+  brandName           String?
+  brandColor          String?
   createdAt           DateTime @default(now())
 
   units  Unit[]
@@ -543,4 +550,65 @@ model OutboundMessage {
 
   @@index([channelAccountId, status, createdAt])
   @@index([channelAccountId, sentAt])
+}
+
+/// Integração própria da empresa: vira uma ferramenta dos agentes escolhidos.
+model ApiEndpoint {
+  id         String   @id @default(cuid())
+  companyId  String
+  /// Nome exibido no painel
+  name       String
+  /// Nome da ferramenta para o modelo (vira api_<toolName>)
+  toolName   String
+  /// "Quando deve ser usado": vai para a descrição da ferramenta
+  whenToUse  String
+  method     String   @default("GET")
+  /// URL com variáveis: https://api.cliente.com/pedidos/{{numero}}
+  url        String
+  /// [{ name, description, required }]
+  params     Json     @default("[]")
+  /// Corpo JSON com variáveis (POST/PUT/PATCH)
+  bodyTemplate String?
+  /// none | bearer | api_key | basic
+  authType   String   @default("none")
+  /// Cabeçalho da chave de API (authType api_key)
+  authHeader String?
+  /// Segredo cifrado (token, chave ou usuário:senha)
+  secretEnc  String?
+  /// Caminho do dado na resposta, ex.: $.data.status
+  jsonPath   String?
+  timeoutMs  Int      @default(8000)
+  retries    Int      @default(1)
+  active     Boolean  @default(true)
+  /// Agentes que podem usar esta integração
+  agentIds   String[]
+  createdAt  DateTime @default(now())
+
+  @@unique([companyId, toolName])
+}
+
+/// Controle de qualidade: caso de teste rodado contra o time no modo simulador.
+model QaCase {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  message   String
+  /// { tool?, noTool?, handoff?, contains?: string[], notContains?: string[] }
+  expect    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
+}
+
+model QaRun {
+  id         String    @id @default(cuid())
+  companyId  String
+  passed     Int       @default(0)
+  failed     Int       @default(0)
+  /// [{ caseId, name, ok, reasons, conversationId, reply }]
+  results    Json      @default("[]")
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([companyId, startedAt])
 }

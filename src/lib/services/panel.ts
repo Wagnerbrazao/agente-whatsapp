@@ -20,7 +20,7 @@ export function conversationScope(session: Session): Prisma.ConversationWhereInp
   };
 }
 
-function requireAdmin(session: Session) {
+export function requireAdmin(session: Session) {
   if (session.role !== "ADMIN") throw new ForbiddenError("Apenas administradores");
 }
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function LoginForm() {
+export function LoginForm({ demoEmail = "" }: { demoEmail?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -21,7 +21,7 @@ export function LoginForm() {
   return (
     <form onSubmit={submit}>
       <label htmlFor="email">E-mail</label>
-      <input id="email" name="email" type="email" defaultValue="admin@drywash.local" required />
+      <input id="email" name="email" type="email" defaultValue={demoEmail} required />
       <label htmlFor="password">Senha</label>
       <input id="password" name="password" type="password" required />
       {error && <div className="notice error">{error}</div>}
