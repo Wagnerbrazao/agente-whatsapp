@@ -1,0 +1,49 @@
+{
+  "name": "agentes-atendimento",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force --skip-seed && npm run db:seed",
+    "setup": "npm run db:up && node scripts/wait-db.mjs && npm run db:migrate && npm run db:seed",
+    "test": "vitest run",
+    "demo": "tsx --env-file=.env scripts/demo.ts",
+    "whatsapp:up": "docker compose --profile whatsapp up -d",
+    "whatsapp:setup": "tsx --env-file=.env scripts/evolution-setup.ts",
+    "waha:up": "docker compose --profile waha up -d waha",
+    "waha:setup": "tsx --env-file=.env scripts/waha-setup.ts",
+    "prod:up": "docker compose --profile app --profile waha up -d --build",
+    "postinstall": "prisma generate",
+    "validar": "tsx scripts/validar-ao-vivo.ts"
+  },
+  "prisma": {
+    "seed": "tsx --env-file=.env prisma/seed.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "next": "^16.5.0",
+    "openai": "^7.71.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^3.2.7"
+  }
+}

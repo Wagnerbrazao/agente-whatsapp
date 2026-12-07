@@ -1,0 +1,13 @@
+node_modules
+.next
+.env
+.env.test.local
+coverage
+*.tsbuildinfo
+next-env.d.ts
+evolution-qr.png
+waha-qr.png
+.env.*
+!.env.example
+*-qr.png
+.claude/

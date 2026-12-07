@@ -1,0 +1,546 @@
+// Plataforma de agentes de atendimento e vendas.
+// Regra de isolamento: toda tabela de negÃ³cio carrega companyId, e toda consulta
+// do backend filtra por ele (ver src/lib/services/*). Dados de unidade carregam unitId.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ATTENDANT
+}
+
+/// Estado da integraÃ§Ã£o da agenda da unidade.
+/// ONLINE: sistema da unidade responde; OFFLINE: fora do ar; NOT_INTEGRATED: sem integraÃ§Ã£o (vira solicitaÃ§Ã£o pendente).
+enum AgendaMode {
+  ONLINE
+  OFFLINE
+  NOT_INTEGRATED
+}
+
+enum ChannelKind {
+  WHATSAPP
+  SIMULATOR
+}
+
+enum ChannelProvider {
+  EVOLUTION
+  META_CLOUD
+  WAHA
+}
+
+enum ConversationStatus {
+  BOT
+  WAITING_HUMAN
+  HUMAN
+  CLOSED
+}
+
+enum MessageRole {
+  CUSTOMER
+  AGENT
+  HUMAN
+  SYSTEM
+  TOOL_CALL
+  TOOL_RESULT
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  PENDING
+  FAILED
+  CANCELLED
+}
+
+/// Papel do agente no time. O roteamento entre agentes usa isto e a descriÃ§Ã£o de quando receber conversas.
+enum TeamRole {
+  RECEPCAO
+  VENDAS
+  FOLLOWUP
+  POS_VENDA
+  GERAL
+}
+
+/// OPEN: etapa em andamento; WON: venda/agendamento; LOST: perdido
+enum StageKind {
+  OPEN
+  WON
+  LOST
+}
+
+enum FollowUpStatus {
+  SCHEDULED
+  SENT
+  SKIPPED
+  CANCELLED
+  FAILED
+}
+
+enum HandoffStatus {
+  OPEN
+  ACCEPTED
+  RESOLVED
+}
+
+enum ActionStatus {
+  SUCCESS
+  ERROR
+  DENIED
+}
+
+enum InboundStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  /// Perguntas de qualificaÃ§Ã£o: [{ key, label, question }]
+  qualificationFields Json     @default("[]")
+  createdAt           DateTime @default(now())
+
+  units  Unit[]
+  users  User[]
+  agents Agent[]
+  stages PipelineStage[]
+}
+
+model Unit {
+  id         String     @id @default(cuid())
+  companyId  String
+  company    Company    @relation(fields: [companyId], references: [id])
+  slug       String
+  name       String
+  city       String
+  address    String
+  timezone   String     @default("America/Sao_Paulo")
+  phone      String?
+  /// Quantos atendimentos simultÃ¢neos a unidade comporta (boxes)
+  bays       Int        @default(2)
+  agendaMode AgendaMode @default(ONLINE)
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  hours        UnitHours[]
+  prices       ServicePrice[]
+  appointments Appointment[]
+
+  @@unique([companyId, slug])
+  @@index([companyId])
+}
+
+model UnitHours {
+  id       String @id @default(cuid())
+  unitId   String
+  unit     Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// 0 = domingo ... 6 = sÃ¡bado
+  weekday  Int
+  opensAt  String
+  closesAt String
+
+  @@unique([unitId, weekday])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id])
+  /// Atendente restrito a uma unidade (null = empresa toda)
+  unitId       String?
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         UserRole @default(ATTENDANT)
+  createdAt    DateTime @default(now())
+}
+
+model Agent {
+  id                String   @id @default(cuid())
+  companyId         String
+  company           Company  @relation(fields: [companyId], references: [id])
+  name              String
+  role              String   @default("Atendente virtual")
+  teamRole          TeamRole @default(GERAL)
+  /// Quando os colegas devem passar a conversa para este agente (vai para o roteiro do time)
+  handoffWhen       String   @default("")
+  instructions      String
+  active            Boolean  @default(true)
+  /// auto | anthropic | openai | demo
+  llmProvider       String   @default("auto")
+  llmModel          String?
+  /// AÃ§Ãµes (ferramentas) que o agente pode executar
+  allowedActions    String[]
+  /// [{ weekday, start, end }] em horÃ¡rio local da empresa; vazio = 24/7
+  workingHours      Json     @default("[]")
+  timezone          String   @default("America/Sao_Paulo")
+  outOfHoursMessage String   @default("Nosso atendimento automÃ¡tico estÃ¡ fora do horÃ¡rio. Deixe sua mensagem que retornamos em breve.")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  units         AgentUnit[]
+  conversations Conversation[]
+
+  @@index([companyId])
+}
+
+model AgentUnit {
+  agentId   String
+  agent     Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  unitId    String
+  companyId String
+
+  @@id([agentId, unitId])
+}
+
+model ChannelAccount {
+  id          String          @id @default(cuid())
+  companyId   String
+  agentId     String
+  provider    ChannelProvider
+  /// Evolution: nome da instÃ¢ncia. Meta: phone_number_id.
+  externalId  String
+  displayName String?
+  active      Boolean         @default(true)
+  /// Trava do worker de envio: só um envio por número por vez (lease até esse horário)
+  sendingUntil DateTime?
+
+  @@unique([provider, externalId])
+}
+
+model Service {
+  id          String  @id @default(cuid())
+  companyId   String
+  slug        String
+  name        String
+  description String
+  durationMin Int
+  active      Boolean @default(true)
+
+  prices       ServicePrice[]
+  appointments Appointment[]
+
+  @@unique([companyId, slug])
+}
+
+model ServicePrice {
+  id         String  @id @default(cuid())
+  companyId  String
+  serviceId  String
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  unitId     String
+  unit       Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// null = preÃ§o nÃ£o cadastrado no sistema da unidade (indisponÃ­vel)
+  priceCents Int?
+
+  @@unique([serviceId, unitId])
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  companyId String
+  /// SÃ³ dÃ­gitos, com DDI
+  phone     String
+  name      String?
+  /// Id do chat no WhatsApp não oficial (ex.: 123@lid ou 5562...@c.us), para responder no mesmo chat
+  waChatId  String?
+  /// Cliente pediu para nÃ£o receber mensagens de acompanhamento
+  optedOutAt DateTime?
+  createdAt DateTime @default(now())
+
+  conversations Conversation[]
+  leads         Lead[]
+  appointments  Appointment[]
+
+  @@unique([companyId, phone])
+}
+
+model Conversation {
+  id               String             @id @default(cuid())
+  companyId        String
+  agentId          String
+  agent            Agent              @relation(fields: [agentId], references: [id])
+  contactId        String
+  contact          Contact            @relation(fields: [contactId], references: [id])
+  channel          ChannelKind
+  channelAccountId String?
+  /// Unidade escolhida durante a conversa
+  unitId           String?
+  status           ConversationStatus @default(BOT)
+  assignedUserId   String?
+  isTest           Boolean            @default(false)
+  lastMessageAt    DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+
+  messages Message[]
+
+  @@index([companyId, lastMessageAt])
+  @@index([companyId, contactId, agentId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  companyId      String
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  text           String?
+  /// TOOL_CALL: { calls, raw } Â· TOOL_RESULT: { results } Â· AGENT: { raw }
+  data           Json?
+  externalId     String?
+  /// SENT | SIMULATED | FAILED
+  delivery       String?
+  authorUserId   String?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model InboundEvent {
+  id          String        @id @default(cuid())
+  provider    String
+  externalId  String
+  companyId   String?
+  payload     Json
+  status      InboundStatus @default(RECEIVED)
+  error       String?
+  receivedAt  DateTime      @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, externalId])
+}
+
+model PipelineStage {
+  id        String    @id @default(cuid())
+  companyId String
+  company   Company   @relation(fields: [companyId], references: [id])
+  /// novo | qualificado | proposta | agendado | perdido (as etapas automÃ¡ticas usam a chave)
+  key       String
+  name      String
+  order     Int
+  kind      StageKind @default(OPEN)
+
+  leads Lead[]
+
+  @@unique([companyId, key])
+}
+
+model Lead {
+  id             String        @id @default(cuid())
+  companyId      String
+  contactId      String
+  contact        Contact       @relation(fields: [contactId], references: [id])
+  stageId        String
+  stage          PipelineStage @relation(fields: [stageId], references: [id])
+  unitId         String?
+  conversationId String?
+  name           String?
+  phone          String
+  interest       String?
+  /// 0-100, calculado no backend a partir da qualificaÃ§Ã£o e dos sinais
+  score          Int           @default(0)
+  /// Valor estimado (preÃ§o do serviÃ§o da proposta/agendamento)
+  valueCents     Int?
+  /// Respostas de qualificaÃ§Ã£o: { [key]: valor }
+  qualification  Json          @default("{}")
+  /// Sinais de compra vistos: preco, disponibilidade, proposta, agendado
+  signals        String[]
+  source         String?
+  lostReason     String?
+  wonAt          DateTime?
+  lostAt         DateTime?
+  stageChangedAt DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  followUps FollowUp[]
+
+  @@unique([companyId, contactId])
+  @@index([companyId, stageId])
+}
+
+/// RÃ©gua de follow-up da empresa
+model FollowUpPolicy {
+  id                 String   @id @default(cuid())
+  companyId          String   @unique
+  enabled            Boolean  @default(true)
+  /// Agente que escreve os follow-ups (normalmente o de papel FOLLOWUP)
+  agentId            String?
+  /// [{ delayMinutes, goal, template? , templateName? }]
+  steps              Json     @default("[]")
+  /// Depois da Ãºltima tentativa sem resposta, o lead vai para "perdido"
+  closeAfterMinutes  Int      @default(1440)
+  quietStart         String   @default("21:00")
+  quietEnd           String   @default("08:00")
+  timezone           String   @default("America/Sao_Paulo")
+  updatedAt          DateTime @updatedAt
+}
+
+model FollowUp {
+  id             String         @id @default(cuid())
+  companyId      String
+  conversationId String
+  leadId         String?
+  lead           Lead?          @relation(fields: [leadId], references: [id])
+  /// Ã­ndice do passo na rÃ©gua; = nÃºmero de passos â†’ encerramento (lead perdido)
+  step           Int
+  dueAt          DateTime
+  status         FollowUpStatus @default(SCHEDULED)
+  /// free (texto livre, dentro da janela de 24h) | template | close
+  kind           String?
+  text           String?
+  reason         String?
+  sentAt         DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([status, dueAt])
+  @@index([conversationId, status])
+}
+
+model AppointmentProposal {
+  id             String    @id @default(cuid())
+  companyId      String
+  conversationId String
+  unitId         String
+  serviceId      String
+  startsAt       DateTime
+  customerName   String
+  priceCents     Int?
+  usedAt         DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model Appointment {
+  id             String            @id @default(cuid())
+  companyId      String
+  unitId         String
+  unit           Unit              @relation(fields: [unitId], references: [id])
+  serviceId      String
+  service        Service           @relation(fields: [serviceId], references: [id])
+  contactId      String
+  contact        Contact           @relation(fields: [contactId], references: [id])
+  conversationId String?
+  startsAt       DateTime
+  endsAt         DateTime
+  customerName   String
+  priceCents     Int?
+  status         AppointmentStatus
+  externalRef    String?
+  /// Garante que a mesma proposta nunca gere duas reservas (reenvio, retry)
+  idempotencyKey String            @unique
+  error          String?
+  createdAt      DateTime          @default(now())
+
+  @@index([unitId, startsAt])
+}
+
+model Handoff {
+  id             String        @id @default(cuid())
+  companyId      String
+  conversationId String
+  reason         String
+  /// Resumo para o atendente: fatos do backend + resumo e prÃ³ximo passo escritos pelo agente
+  summary        Json?
+  status         HandoffStatus @default(OPEN)
+  acceptedById   String?
+  createdAt      DateTime      @default(now())
+  resolvedAt     DateTime?
+
+  @@index([companyId, status])
+}
+
+model ActionLog {
+  id             String       @id @default(cuid())
+  companyId      String
+  conversationId String?
+  agentId        String?
+  action         String
+  input          Json
+  output         Json?
+  status         ActionStatus
+  error          String?
+  durationMs     Int
+  createdAt      DateTime     @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+model EventLog {
+  id             String   @id @default(cuid())
+  companyId      String?
+  conversationId String?
+  level          String
+  source         String
+  message        String
+  data           Json?
+  createdAt      DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  companyId String
+  /// null = vale para todas as unidades
+  unitId    String?
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+
+  chunks DocumentChunk[]
+}
+
+/// Trechos indexados para busca textual (FTS em portuguÃªs, ver migraÃ§Ã£o)
+model DocumentChunk {
+  id         String   @id @default(cuid())
+  companyId  String
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  unitId     String?
+  idx        Int
+  content    String
+
+  @@index([companyId])
+}
+
+enum OutboxStatus {
+  QUEUED
+  SENDING
+  SENT
+  FAILED
+  /** descartada: o cliente escreveu de novo antes do envio e o agente refez a resposta */
+  CANCELED
+}
+
+/// Fila de envio do WhatsApp não oficial. Um worker envia um item por vez por número,
+/// com intervalo mínimo entre pessoas diferentes (OUTBOX_GAP_SECONDS).
+model OutboundMessage {
+  id               String       @id @default(cuid())
+  companyId        String
+  channelAccountId String
+  conversationId   String
+  /// Mensagem do histórico que este envio entrega (Message.delivery é atualizado no fim)
+  messageId        String?
+  /// Destino no canal: id do chat (WAHA) ou telefone (Evolution)
+  chatKey          String
+  text             String
+  humanize         Boolean      @default(true)
+  status           OutboxStatus @default(QUEUED)
+  attempts         Int          @default(0)
+  availableAt      DateTime     @default(now())
+  error            String?
+  createdAt        DateTime     @default(now())
+  startedAt        DateTime?
+  sentAt           DateTime?
+
+  @@index([channelAccountId, status, createdAt])
+  @@index([channelAccountId, sentAt])
+}

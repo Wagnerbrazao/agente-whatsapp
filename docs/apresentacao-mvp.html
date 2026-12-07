@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVP Agentes WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, mostrada a um sócio: direta, confiante, sem slogan
+   IDEA o próprio produto: uma conversa real no celular com os bastidores do sistema ao lado
+   PICTURE celular tocando uma conversa (Bia passa para Lídia, reserva confirmada) + trilha das ações do backend
+   COLOUR porcelana #eceef3, tinta #141826, cobalto #2a43d9 e as cores de papel de cada agente (as do painel)
+   TYPE Bricolage Grotesque (display do produto) + Instrument Sans + JetBrains Mono para nomes de ações
+   LAYOUT título no topo com 3 números à direita; abaixo, celular e bastidores lado a lado; no celular, empilha */
+:root{color-scheme:light dark;--bg:light-dark(#eceef3,#0f121b);--panel:light-dark(#ffffff,#181c29);--panel2:light-dark(#f5f6f9,#1f2433);--ink:light-dark(#141826,#eef0f6);--muted:light-dark(#5b6275,#9aa1b5);--line:light-dark(#dde0e8,#2a3042);--accent:light-dark(#2a43d9,#7d8ff0);--accent-soft:light-dark(#e4e8fb,#232b52);--rec:#ec5b3d;--ven:#2a43d9;--fol:#d48b0f;--pos:#0d9a80;--hum:#4a5164;--ok:light-dark(#0d9a80,#3cc7a8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;text-wrap:balance;max-width:17ch}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:700;text-wrap:balance;max-width:24ch}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band.alt{background:var(--panel)}
+.band.ink{background:#141826;color:#eef0f6}
+.lede{font-size:17px;color:var(--muted);max-width:60ch;margin-top:14px}
+.ink .lede{color:#b7bdd0}
+.sec-head{display:grid;gap:10px;margin-bottom:28px}
+.small{font-size:13px;color:var(--muted)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:6px 18px;align-items:center;padding:12px max(5vw,16px);overflow-x:auto}
+nav.top b{font-family:"Bricolage Grotesque",sans-serif;font-size:17px;margin-right:auto;white-space:nowrap}
+nav.top a{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap;padding:8px 0}
+nav.top a:hover{color:var(--ink)}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:28px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.fact strong{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(28px,3.4vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.fact span{font-size:13px;color:var(--muted)}
+.stage{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:stretch}
+.phone{background:#141826;border-radius:38px;padding:12px;box-shadow:0 30px 60px -30px rgba(20,24,38,.55)}
+.screen{background:light-dark(#f1efe9,#121620);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;height:600px}
+.chat-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.chat-head .logo{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-family:"Bricolage Grotesque",sans-serif}
+.chat-head small{display:block;color:var(--muted);font-size:12.5px;line-height:1.2}
+#status{color:var(--ok)}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.b{max-width:84%;padding:8px 12px 9px;border-radius:14px;font-size:14.5px;line-height:1.4;animation:pop .25s ease-out}
+.b.in{align-self:flex-end;background:var(--accent-soft);border-bottom-right-radius:4px}
+.b.out{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.b .who{display:block;font-size:12px;font-weight:600;color:var(--c)}
+.b.typing{color:var(--muted);font-style:italic}
+.sys{align-self:center;font-size:12.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:99px;animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.backstage{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column}
+.backstage header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.backstage .small{margin-bottom:12px}
+.rail{list-style:none;margin:0;padding:0;flex:1;overflow-y:auto;max-height:520px}
+.rail li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);animation:pop .25s ease-out}
+.rail li:first-child{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);margin-top:4px}
+.rail .tool{color:var(--c);font-weight:500}
+.rail p{font-size:14.5px}
+.rail .empty{color:var(--muted);font-size:14.5px;display:block;padding:10px 0}
+button{font:600 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.note{margin-top:12px;font-size:13px;color:var(--muted)}
+.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.agent{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:10px;align-content:start}
+.av{width:52px;height:52px;border-radius:16px;background:var(--c);color:#fff;display:grid;place-items:center;font:800 24px "Bricolage Grotesque",sans-serif}
+.agent .role{color:var(--c);font-weight:600;font-size:14px}
+.agent ul{margin:0;padding-left:18px;font-size:14.5px}
+.agent .pass{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.flow{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;overflow-x:auto}
+.flow svg{display:block;width:100%;min-width:680px;height:auto}
+.flow .go{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 6;animation:flowing 1.2s linear infinite}
+@keyframes flowing{to{stroke-dashoffset:-24}}
+.flow text{font-family:"Instrument Sans",sans-serif}
+.lanes{display:grid;gap:10px}
+.lane{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center}
+.track{position:relative;height:40px;background:var(--panel2);border-radius:10px}
+.seg{position:absolute;top:6px;bottom:6px;border-radius:7px;font-size:12.5px;color:#fff;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.seg.read{background:#8a92a8}.seg.type{background:var(--fol)}.seg.send{background:var(--ven)}.seg.wait{background:transparent;border:1.5px dashed var(--muted);color:var(--muted)}
+.axis{display:flex;justify-content:space-between;margin-left:calc(7.5em + 12px);font-size:12.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{position:static;display:inline-block;width:18px;height:12px;padding:0;border-radius:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.checks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+.checks li::before{content:"";width:18px;height:18px;border-radius:6px;background:var(--accent-soft);border:2px solid var(--accent);margin-top:3px}
+.checks b{display:block}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top;font-size:15px}
+thead th{border-top:0;font-size:13px;color:var(--muted);font-weight:600;background:var(--panel2)}
+td:first-child{font-weight:600;white-space:nowrap}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.metric{border-left:3px solid var(--accent);padding:4px 0 4px 16px}
+.metric b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:20px;letter-spacing:-.01em}
+.metric.main{border-color:var(--ok)}
+.vs td:nth-child(3){color:var(--ink)}
+.vs td:nth-child(2){color:var(--muted)}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
+.road::before{content:"";position:absolute;left:12px;right:12px;top:15px;height:3px;background:linear-gradient(90deg,#7d8ff0,#7d8ff0 25%,#3a4160 25%)}
+.stop{position:relative;padding:44px 18px 0 0}
+.stop::before{content:"";position:absolute;top:6px;left:0;width:21px;height:21px;border-radius:50%;background:#141826;border:3px solid #7d8ff0}
+.stop.now::before{background:#7d8ff0}
+.stop h3{color:#fff;margin-bottom:6px}
+.stop p{color:#b7bdd0;font-size:15px}
+.stop .when{display:block;font-size:13px;color:#7d8ff0;font-weight:600;margin-bottom:4px}
+footer{padding:28px max(5vw,16px);font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:980px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.hero-top{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}.phone{max-width:400px;width:100%;margin:0 auto}.two{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:minmax(0,1fr)}.road::before{left:10px;right:auto;top:12px;bottom:12px;width:3px;height:auto;background:#3a4160}.stop{padding:0 0 26px 40px}.stop::before{top:2px}}
+@media(max-width:600px){.team,.metrics{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fact{padding:10px}.screen{height:520px}nav.top a{display:none}table{font-size:13px}th,td{padding:8px 10px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 10px;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:600}.lane{grid-template-columns:minmax(0,1fr)}.axis{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Seções"><div class="wrap">
+  <b>Agentes de IA · WhatsApp</b>
+  <a href="#demo">Demonstração</a><a href="#time">O time</a><a href="#caminho">Caminho</a><a href="#numero">Proteção do número</a><a href="#pronto">O que já funciona</a><a href="#diferenca">Diferencial</a><a href="#proximos">Próximos passos</a>
+</div></nav>
+
+<section class="band" id="demo"><div class="wrap">
+  <div class="hero-top">
+    <div>
+      <h1>Um time de IA que atende, qualifica e agenda pelo WhatsApp</h1>
+      <p class="lede">Quatro agentes dividem o atendimento no mesmo número, 24 horas. O modelo de IA conversa; preço, horário e reserva vêm do sistema. Quando o caso foge da regra, um humano assume com o resumo pronto.</p>
+    </div>
+    <div class="facts">
+      <div class="fact"><strong>4</strong><span>agentes com papéis diferentes</span></div>
+      <div class="fact"><strong>1</strong><span>número de WhatsApp para todos</span></div>
+      <div class="fact"><strong>59</strong><span>testes automáticos passando</span></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="phone" aria-label="Conversa de exemplo no celular do cliente">
+      <div class="screen">
+        <div class="chat-head"><div class="logo">D</div><div><strong>DryWash</strong><small id="status">online</small></div></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="backstage">
+      <header><h3>Nos bastidores</h3><button id="replay" type="button">Ver de novo</button></header>
+      <p class="small">Cada passo que o sistema executou enquanto a conversa acontecia.</p>
+      <ul class="rail" id="rail"><li><span class="empty">A conversa está começando…</span></li></ul>
+    </div>
+  </div>
+  <p class="note">Conversa de exemplo, no formato do teste de ponta a ponta feito em 07/12/2026 com a DryWash (dados fictícios).</p>
+</div></section>
+
+<section class="band alt" id="time"><div class="wrap">
+  <div class="sec-head"><h2>Cada agente tem um papel e passa a conversa adiante</h2>
+  <p class="lede">O cliente fala com um número só. Por trás, a conversa vai para quem sabe resolver aquela etapa, com o motivo registrado.</p></div>
+  <div class="team">
+    <article class="agent" style="--c:var(--rec)"><div class="av">B</div><h3>Bia</h3><span class="role">Recepção e qualificação</span>
+      <ul><li>Recebe todo contato novo</li><li>Descobre carro, unidade e objetivo</li><li>Informa preço do sistema</li></ul>
+      <p class="pass">Passa para a Lídia quando o cliente quer agendar.</p></article>
+    <article class="agent" style="--c:var(--ven)"><div class="av">L</div><h3>Lídia</h3><span class="role">Vendas e agendamento</span>
+      <ul><li>Consulta horários livres</li><li>Monta a proposta</li><li>Reserva só com o "sim" do cliente</li></ul>
+      <p class="pass">Fecha o agendamento com código de reserva.</p></article>
+    <article class="agent" style="--c:var(--fol)"><div class="av">R</div><h3>Rafa</h3><span class="role">Follow-up e reativação</span>
+      <ul><li>Retoma quem parou de responder</li><li>Respeita a janela de 24h e o horário de silêncio</li><li>Para na hora se o cliente pedir</li></ul>
+      <p class="pass">Devolve para a Lídia quando o cliente volta.</p></article>
+    <article class="agent" style="--c:var(--pos)"><div class="av">N</div><h3>Nina</h3><span class="role">Pós-venda</span>
+      <ul><li>Acompanha depois do serviço</li><li>Pede avaliação</li><li>Puxa o próximo agendamento</li></ul>
+      <p class="pass">Mantém o cliente voltando.</p></article>
+  </div>
+</div></section>
+
+<section class="band" id="caminho"><div class="wrap">
+  <div class="sec-head"><h2>O caminho de uma conversa até o agendamento</h2>
+  <p class="lede">Qualquer agente chama o atendente humano quando o cliente pede uma pessoa ou o caso foge das regras. O humano recebe o resumo, o próximo passo e os fatos do sistema.</p></div>
+  <div class="flow"><svg id="flowsvg" viewBox="0 0 1000 380" role="img" aria-label="Cliente, Bia, Lídia, agendado; Rafa retoma, Nina faz o pós-venda, humano assume exceções"></svg></div>
+</div></section>
+
+<section class="band alt" id="numero"><div class="wrap two">
+  <div>
+    <div class="sec-head"><h2>Responde como uma pessoa, para o número não ser bloqueado</h2>
+    <p class="lede">Toda resposta passa por uma fila de envio antes de sair. O WhatsApp vê um ritmo humano, nunca uma rajada de robô.</p></div>
+    <ul class="checks">
+      <li><span><b>Lê, digita e só então responde</b>O cliente vê "digitando…" por um tempo proporcional ao tamanho da mensagem.</span></li>
+      <li><span><b>Balões curtos</b>Respostas longas saem em até 4 mensagens, com pausas entre elas.</span></li>
+      <li><span><b>Uma pessoa por vez</b>45 segundos entre respostas para clientes diferentes, sem envios simultâneos.</span></li>
+      <li><span><b>Junta mensagens seguidas</b>Se o cliente manda três mensagens, recebe uma resposta só.</span></li>
+      <li><span><b>Não conversa com robôs</b>Ignora mensagens automáticas da Meta e pausa o agente se detectar um loop.</span></li>
+    </ul>
+  </div>
+  <div>
+    <h3 style="margin-bottom:14px">Dois clientes escrevem ao mesmo tempo</h3>
+    <div class="lanes" id="lanes"></div>
+    <div class="axis"><span>0 s</span><span>30 s</span><span>60 s</span><span>90 s</span></div>
+    <div class="legend"><span><i class="seg read"></i>lida</span><span><i class="seg type"></i>digitando</span><span><i class="seg send"></i>mensagem enviada</span><span><i class="seg wait"></i>espera entre pessoas</span></div>
+    <p class="note">Tempos típicos da configuração atual. O cliente B espera os 45 s depois da última mensagem do cliente A.</p>
+  </div>
+</div></section>
+
+<section class="band" id="pronto"><div class="wrap">
+  <div class="sec-head"><h2>O que o MVP já faz hoje</h2>
+  <p class="lede">Tudo abaixo está implementado e foi testado com um número real de WhatsApp em 07/12/2026.</p></div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Área</th><th>O que funciona</th></tr></thead>
+    <tbody id="built"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <div class="sec-head"><h2>Como vamos provar que funciona</h2>
+  <p class="lede">A página Resultados do painel mede o piloto em 7, 30 ou 90 dias, só com conversas reais. O número que decide é o primeiro.</p></div>
+  <div class="metrics" id="metrics"></div>
+</div></section>
+
+<section class="band" id="diferenca"><div class="wrap">
+  <div class="sec-head"><h2>Por que um produto vertical, e não mais uma plataforma de chatbot</h2>
+  <p class="lede">Plataformas genéricas entregam peças para montar. Nós entregamos o atendimento de um negócio de serviço já montado.</p></div>
+  <div class="scroll"><table class="vs stack">
+    <thead><tr><th>Ponto</th><th>Plataforma genérica de agentes</th><th>Este produto</th></tr></thead>
+    <tbody id="vs"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band ink" id="proximos"><div class="wrap">
+  <div class="sec-head"><h2>Próximos passos</h2>
+  <p class="lede">O MVP roda de ponta a ponta. O próximo passo é provar resultado com um cliente piloto.</p></div>
+  <div class="road">
+    <div class="stop now"><span class="when">Agora</span><h3>Piloto de 2 semanas</h3><p>Um cliente real, medindo a taxa de agendamento contra o atendimento atual.</p></div>
+    <div class="stop"><span class="when">Depois do piloto</span><h3>API oficial da Meta</h3><p>Migrar o número do piloto e eliminar o risco de bloqueio.</p></div>
+    <div class="stop"><span class="when">Em seguida</span><h3>Agenda integrada</h3><p>Ligar 1 ou 2 sistemas de agenda usados pelo segmento.</p></div>
+    <div class="stop"><span class="when">Para escalar</span><h3>Cadastro self-service</h3><p>Empresa, unidades, preços e time de agentes em menos de 30 minutos.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Stack: Next.js, PostgreSQL, Prisma, WAHA ou API oficial da Meta, IA plugável (Anthropic, OpenAI ou Gemini).</span>
+  <span>MVP · dezembro de 2026</span>
+</div></footer>
+
+<script>
+{
+const C = {Bia:'var(--rec)', 'Lídia':'var(--ven)', Rafa:'var(--fol)', Nina:'var(--pos)', Sistema:'var(--hum)'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const SCRIPT = [
+  {k:'in', t:'Oi! Quanto fica uma lavagem completa?'},
+  {k:'act', a:'Sistema', tool:'novo lead', d:'Contato virou lead na etapa Novo contato e foi para a Bia.'},
+  {k:'out', a:'Bia', t:'Oi! Aqui é a Bia, da DryWash. Qual é o seu carro e qual unidade fica melhor pra você?'},
+  {k:'in', t:'Onix. Setor Bueno'},
+  {k:'act', a:'Bia', tool:'qualificar_lead', d:'Registrou veículo Onix e unidade Setor Bueno; a pontuação do lead subiu.'},
+  {k:'act', a:'Bia', tool:'consultar_servicos_precos', d:'Lavagem Completa no Setor Bueno: R$ 80,00, direto da tabela da unidade.'},
+  {k:'out', a:'Bia', t:'A Lavagem Completa no Setor Bueno sai por R$ 80,00. Quer que eu veja um horário?'},
+  {k:'in', t:'Quero, amanhã de manhã'},
+  {k:'act', a:'Bia', tool:'transferir_para_agente', d:'Passou a conversa para a Lídia. Motivo: cliente quer agendar.'},
+  {k:'sys', t:'Lídia entrou na conversa'},
+  {k:'act', a:'Lídia', tool:'consultar_disponibilidade', d:'Horários livres amanhã de manhã: 9h, 10h30 e 11h.'},
+  {k:'out', a:'Lídia', t:'Oi, sou a Lídia! Amanhã tenho 9h, 10h30 ou 11h. Qual prefere?'},
+  {k:'in', t:'10h30'},
+  {k:'act', a:'Lídia', tool:'preparar_agendamento', d:'Proposta: Lavagem Completa, amanhã 10h30, Setor Bueno, R$ 80,00.'},
+  {k:'out', a:'Lídia', t:'Confirmando: Lavagem Completa amanhã às 10h30 no Setor Bueno, R$ 80,00. Posso reservar?'},
+  {k:'in', t:'Pode'},
+  {k:'act', a:'Lídia', tool:'confirmar_agendamento', d:'Reserva AG-JK27YR criada. O lead foi para a etapa Agendado.'},
+  {k:'out', a:'Lídia', t:'Pronto! Reserva AG-JK27YR confirmada. Te espero amanhã às 10h30.'}
+];
+
+const msgs = document.getElementById('msgs'), rail = document.getElementById('rail'), status = document.getElementById('status');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const bottom = () => { msgs.scrollTop = msgs.scrollHeight; };
+
+function render(step){
+  if (step.k === 'in') msgs.insertAdjacentHTML('beforeend', `<div class="b in">${esc(step.t)}</div>`);
+  if (step.k === 'out') msgs.insertAdjacentHTML('beforeend', `<div class="b out" style="--c:${C[step.a]}"><span class="who">${esc(step.a)}</span>${esc(step.t)}</div>`);
+  if (step.k === 'sys') msgs.insertAdjacentHTML('beforeend', `<div class="sys">${esc(step.t)}</div>`);
+  if (step.k === 'act') {
+    rail.querySelector('.empty')?.parentElement.remove();
+    rail.insertAdjacentHTML('beforeend', `<li style="--c:${C[step.a]}"><span class="dot"></span><div><span class="mono tool">${esc(step.a)} · ${esc(step.tool)}</span><p>${esc(step.d)}</p></div></li>`);
+    rail.scrollTop = rail.scrollHeight;
+  }
+  bottom();
+}
+
+function play(){
+  timers.forEach(clearTimeout); timers = [];
+  msgs.innerHTML = ''; rail.innerHTML = '<li><span class="empty">A conversa está começando…</span></li>'; status.textContent = 'online';
+  if (still) { SCRIPT.forEach(render); return; }
+  let t = 400;
+  for (const step of SCRIPT) {
+    if (step.k === 'out') {
+      const typing = Math.min(2600, 700 + step.t.length * 18);
+      later(() => { status.textContent = `${step.a} está digitando…`; msgs.insertAdjacentHTML('beforeend', `<div class="b out typing" id="typing">digitando…</div>`); bottom(); }, t);
+      t += typing;
+      later(() => { document.getElementById('typing')?.remove(); status.textContent = 'online'; render(step); }, t);
+      t += 900;
+    } else {
+      later(() => render(step), t);
+      t += step.k === 'in' ? 1300 : 800;
+    }
+  }
+}
+document.getElementById('replay').addEventListener('click', play);
+play();
+
+/* caminho da conversa */
+const flow = document.getElementById('flowsvg');
+const node = (x, y, w, name, line, color, main) => `<g><rect x="${x}" y="${y}" width="${w}" height="64" rx="14" fill="${main ? 'var(--accent-soft)' : 'var(--panel)'}" stroke="${color}" stroke-width="${main ? 2.5 : 1.5}"/><circle cx="${x + 24}" cy="${y + 32}" r="9" fill="${color}"/><text x="${x + 42}" y="${y + 28}" font-size="16" font-weight="600" fill="var(--ink)">${name}</text><text x="${x + 42}" y="${y + 47}" font-size="13.5" fill="var(--muted)">${line}</text></g>`;
+const lbl = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" font-size="13" text-anchor="${a}" fill="var(--muted)" style="paint-order:stroke;stroke:var(--panel);stroke-width:4px">${t}</text>`;
+flow.innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<g fill="none" stroke="var(--muted)" stroke-width="1.5">
+<path class="go" d="M196 80H262" marker-end="url(#ar)"/><path class="go" d="M462 80H528" marker-end="url(#ar)"/><path class="go" d="M728 80H794" marker-end="url(#ar)"/>
+<path d="M608 112V218" marker-end="url(#ar)"/><path d="M648 218V112" marker-end="url(#ar)"/>
+<path d="M894 112V218" marker-end="url(#ar)"/>
+<path d="M362 112V298" marker-end="url(#ar)"/>
+</g>
+${node(16, 48, 180, 'Cliente', 'manda mensagem', 'var(--hum)')}
+${node(262, 48, 200, 'Bia', 'entende e qualifica', 'var(--rec)')}
+${node(528, 48, 200, 'Lídia', 'horários e proposta', 'var(--ven)')}
+${node(794, 48, 190, 'Agendado', 'reserva com código', 'var(--ok)', true)}
+${node(528, 218, 200, 'Rafa', 'retoma quem sumiu', 'var(--fol)')}
+${node(794, 218, 190, 'Nina', 'avaliação e retorno', 'var(--pos)')}
+${node(262, 298, 200, 'Atendente humano', 'recebe o resumo', 'var(--hum)')}
+${lbl(495, 36, 'quer agendar')}${lbl(761, 36, 'confirmou')}
+${lbl(598, 170, 'sem resposta', 'end')}${lbl(658, 160, 'respondeu', 'start')}${lbl(884, 170, 'depois do serviço', 'end')}
+${lbl(372, 206, 'pediu uma pessoa', 'start')}${lbl(372, 224, 'ou caso fora da regra', 'start')}
+`;
+
+/* linha do tempo da fila de envio (segundos) */
+const TOTAL = 95;
+const LANES = [
+  {name:'Cliente A', segs:[['read',2,3,'lida'],['type',5,7,'digitando'],['send',12,2,'balão 1'],['type',14,5,'digitando'],['send',19,2,'balão 2']]},
+  {name:'Cliente B', segs:[['wait',21,45,'espera 45 s'],['read',66,3,'lida'],['type',69,8,'digitando'],['send',77,2,'resposta']]}
+];
+document.getElementById('lanes').innerHTML = LANES.map(l => `<div class="lane"><span class="small"><b style="color:var(--ink)">${l.name}</b></span><div class="track">${l.segs.map(([k, s, d, t]) => `<span class="seg ${k}" style="left:${s / TOTAL * 100}%;width:${d / TOTAL * 100}%" title="${t}">${d >= 12 ? t : ''}</span>`).join('')}</div></div>`).join('');
+
+const BUILT = [
+  ['Time de agentes','4 papéis no mesmo número; a conversa passa entre agentes com o motivo registrado.'],
+  ['Dados reais','Preço por unidade, horários livres e documentos da empresa são consultados no sistema a cada pergunta.'],
+  ['Agendamento','Proposta, "sim" do cliente e reserva com código. Nunca reserva em dobro, mesmo com reenvio.'],
+  ['Funil','Todo contato vira lead, com pontuação de 0 a 100 e etapa calculadas pelos sinais de compra.'],
+  ['Follow-up','Régua de retomada dentro da janela de 24h, fora do horário de silêncio, parando no pedido de "PARAR".'],
+  ['Encaminhamento','O humano recebe resumo, próximo passo e fatos do sistema; assume e devolve pelo painel.'],
+  ['Painel','Conversas, encaminhamentos, funil, agendamentos, follow-up, resultados, simulador e registro de erros.'],
+  ['WhatsApp','WAHA ou Evolution para número comum; API oficial da Meta pronta para produção.'],
+  ['IA','Plugável por agente: Anthropic, OpenAI ou Gemini.']
+];
+document.getElementById('built').innerHTML = BUILT.map(([a, b]) => `<tr><td data-l="Área">${a}</td><td data-l="O que funciona">${b}</td></tr>`).join('');
+
+const METRICS = [
+  ['Contatos que agendaram (%)','Quanto do WhatsApp virou agenda. É o número que decide.', true],
+  ['Valor agendado (R$)','A receita que o time de agentes trouxe no período.'],
+  ['Tempo até a 1ª resposta','Se o cliente foi atendido antes de desistir.'],
+  ['Follow-ups respondidos (%)','Quantos leads parados voltaram a conversar.'],
+  ['Encaminhados a humano','Quanto do atendimento ainda depende de pessoas.'],
+  ['Números por agente','Onde o time trava: conversas, agendamentos e passagens.']
+];
+document.getElementById('metrics').innerHTML = METRICS.map(([t, d, m]) => `<div class="metric${m ? ' main' : ''}"><b>${t}</b><span class="small">${d}</span></div>`).join('');
+
+const VS = [
+  ['Ponto de partida','Peças soltas: bases, instruções e endpoints para configurar','Fluxo de venda de serviço já montado: qualificar, cotar, agendar, retomar'],
+  ['Regras de negócio','Ficam no prompt; o modelo pode inventar preço ou horário','Ficam no código; preço, horário e reserva vêm do sistema'],
+  ['Atendimento','Um agente faz tudo','Time com papéis e passagem de conversa entre eles'],
+  ['Depois da conversa','Termina quando o cliente para de responder','Follow-up automático, funil com pontuação e resumo para o humano'],
+  ['WhatsApp','Conecta o número','Fila de envio com ritmo humano, filtro de robôs e trava anti-loop']
+];
+document.getElementById('vs').innerHTML = VS.map(([a, b, c]) => `<tr><td data-l="Ponto">${a}</td><td data-l="Plataforma genérica">${b}</td><td data-l="Este produto">${c}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

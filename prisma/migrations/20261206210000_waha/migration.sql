@@ -1,0 +1,2 @@
+ALTER TYPE "ChannelProvider" ADD VALUE 'WAHA';
+ALTER TABLE "Contact" ADD COLUMN "waChatId" TEXT;

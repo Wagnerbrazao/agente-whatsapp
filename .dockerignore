@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+*.png
+coverage
+tests
+docs
+*.tsbuildinfo

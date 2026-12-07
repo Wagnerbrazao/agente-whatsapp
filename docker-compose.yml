@@ -1,0 +1,88 @@
+name: agentes-atendimento
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agente
+      POSTGRES_PASSWORD: agente
+      POSTGRES_DB: agente
+    ports:
+      - "127.0.0.1:5460:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agente"]
+      interval: 3s
+      retries: 20
+
+  # WhatsApp via Evolution API v2 (perfil opcional: npm run whatsapp:up)
+  evolution:
+    profiles: ["whatsapp"]
+    image: evoapicloud/evolution-api:v2.3.8
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8085:8080"
+    environment:
+      SERVER_URL: http://localhost:8085
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-troque-esta-chave-local}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://agente:agente@postgres:5432/evolution?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: evolution
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      LOG_LEVEL: ERROR,WARN,INFO
+      DEL_INSTANCE: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - evolution_instances:/evolution/instances
+
+  # WhatsApp não oficial via WAHA, motor WEBJS (Chromium com o WhatsApp Web real). Painel: http://localhost:3101/dashboard
+  waha:
+    profiles: ["waha"]
+    image: devlikeapro/waha:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3101:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WAHA_API_KEY: ${WAHA_API_KEY:-troque-esta-chave-waha}
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-troque-esta-senha}
+      WHATSAPP_SWAGGER_USERNAME: admin
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-troque-esta-senha}
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WAHA_PRESENCE_AUTO_ONLINE: "False"
+      WAHA_PRINT_QR: "False"
+      TZ: America/Sao_Paulo
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  # Painel + API + workers, para a VPS (npm run prod:up). Fica atrás de um proxy reverso com HTTPS.
+  app:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://agente:agente@postgres:5432/agente?schema=public
+      WAHA_API_URL: http://waha:3000
+      WAHA_WEBHOOK_URL: http://app:3100/api/webhooks/waha
+    ports:
+      - "127.0.0.1:3100:3100"
+
+volumes:
+  pgdata:
+  evolution_instances:
+  waha_sessions:
