@@ -1,6 +1,7 @@
 import type { ChannelAccount } from "@prisma/client";
 import { prisma } from "../db";
 import { logEvent } from "../logs";
+import { now } from "../time";
 import { errorMessage } from "../util";
 import { sendEvolutionText } from "./evolution";
 import { sendMetaTemplate, sendMetaText } from "./meta";
@@ -48,6 +49,8 @@ export async function deliver(
     include: { contact: true },
   });
   if (conv.channel === "SIMULATOR") return "SIMULATED";
+  // WhatsApp pausado (WHATSAPP_PAUSED=true): nada sai, nem resposta, nem follow-up, nem mensagem de atendente
+  if (process.env.WHATSAPP_PAUSED === "true") return "PAUSED";
 
   try {
     const account = conv.channelAccountId
@@ -65,6 +68,7 @@ export async function deliver(
           chatKey,
           text,
           humanize: opts.humanize !== false,
+          availableAt: now(), // relógio do app (não o do banco): a fila e os testes usam o mesmo tempo
         },
       });
       return "QUEUED";

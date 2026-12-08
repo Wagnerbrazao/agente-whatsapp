@@ -126,6 +126,7 @@ async function drainAccount(account: ChannelAccount, send: OutboxSender, run: Ou
 export async function processOutbox(opts: { send?: OutboxSender; accountId?: string } = {}): Promise<OutboxRun> {
   const send = opts.send ?? defaultSender;
   const run: OutboxRun = { sent: 0, failed: 0, retried: 0, waiting: 0 };
+  if (process.env.WHATSAPP_PAUSED === "true") return run; // pausado: a fila espera
   const pending = await prisma.outboundMessage.findMany({
     where: { status: "QUEUED", ...(opts.accountId ? { channelAccountId: opts.accountId } : {}) },
     distinct: ["channelAccountId"],

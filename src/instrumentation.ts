@@ -38,6 +38,7 @@ export async function register() {
   if (process.env.FOLLOWUP_WORKER === "true") {
     const { processDueFollowUps } = await import("./lib/services/followup");
     loop("follow-up", Number(process.env.FOLLOWUP_INTERVAL_SECONDS ?? 30) * 1000, async () => {
+      if (process.env.WHATSAPP_PAUSED === "true") return; // pausado: nem gera follow-up
       const run = await processDueFollowUps({ limit: 50 });
       if (run.sent || run.closed || run.failed) console.log("[follow-up]", run);
     });

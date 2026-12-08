@@ -54,9 +54,14 @@ export interface InboundInput {
 
 export type InboundResult =
   | { status: "duplicate" }
+  | { status: "paused" }
   | { status: "processed"; conversationId: string; turn: TurnResult };
 
+/** Chave geral: WHATSAPP_PAUSED=true desliga o atendimento automático no WhatsApp (o simulador segue). */
+export const whatsappPaused = () => process.env.WHATSAPP_PAUSED === "true";
+
 export async function receiveInbound(input: InboundInput): Promise<InboundResult> {
+  if (input.channel === "WHATSAPP" && whatsappPaused()) return { status: "paused" };
   let eventId: string;
   try {
     const ev = await prisma.inboundEvent.create({

@@ -19,3 +19,4 @@ process.env.OUTBOX = "false"; // envio direto nos testes de webhook; a fila tem 
 process.env.META_APP_SECRET = "segredo-meta-teste";
 process.env.META_PHONE_NUMBER_ID = "1234567890";
 process.env.EVOLUTION_API_URL = "http://127.0.0.1:9"; // envio real falha rápido se for chamado
+process.env.WHATSAPP_PAUSED = "false"; // a pausa do .env local não vale nos testes
